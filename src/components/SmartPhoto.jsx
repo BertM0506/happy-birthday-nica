@@ -4,13 +4,14 @@ import { SITE_CONFIG } from '../data/content';
 
 /**
  * SmartPhoto mencoba memuat ./images/{fileBase}.{ext} sesuai urutan konfigurasi,
- * dan otomatis menampilkan placeholder editorial yang rapi jika foto belum diletakkan.
+ * mendukung focalPoint agar wajah selalu terbingkai presisi, dan fallback ke placeholder rapi.
  */
 export default function SmartPhoto({
   fileBase,
   alt,
+  focalPoint = '50% 35%',
   className = '',
-  imgClassName = 'object-cover object-center',
+  imgClassName = 'object-cover',
 }) {
   const candidates = useMemo(() => {
     const ordered = [
@@ -55,14 +56,15 @@ export default function SmartPhoto({
         src={candidates[attemptIndex]}
         alt={alt}
         loading="lazy"
+        decoding="async"
+        style={{ objectPosition: focalPoint }}
         onLoad={() => setLoaded(true)}
         onError={() => {
           setLoaded(false);
           setAttemptIndex((prev) => prev + 1);
         }}
-        className={`w-full h-full transition-opacity duration-700 ${
-          loaded ? 'opacity-100' : 'opacity-0'
-        } ${imgClassName}`}
+        className={`w-full h-full transition-opacity duration-700 ${loaded ? 'opacity-100' : 'opacity-0'
+          } ${imgClassName}`}
       />
     </div>
   );

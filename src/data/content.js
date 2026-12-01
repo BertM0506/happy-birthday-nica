@@ -12,14 +12,20 @@ export const SITE_CONFIG = {
   footerSignature: 'Dibuat dengan seluruh doa dan kasih sayang untuk Nica.',
 
   // Pengaturan default ekstensi foto di folder public/images/
-  // Aplikasi akan otomatis mencoba ekstensi ini terlebih dahulu, lalu fallback ke .jpg / .png / .jpeg
-  photoExtension: 'jpeg',
-  fallbackExtensions: ['jpeg', 'jpg', 'png', 'webp'],
+  // Aplikasi otomatis memuat .webp terkompresi lebih dulu, lalu fallback ke .jpeg / .jpg / .png
+  photoExtension: 'webp',
+  fallbackExtensions: ['webp', 'jpeg', 'jpg', 'png'],
 
   hero: {
     eyebrow: '02 Desember 2026 • Kejutan Kecil Untukmu',
     bowHint: 'Tarik atau Klik Busur untuk Membuka Kejutan Nica',
     bowSubHint: 'Nyalakan suara perangkatmu untuk menikmati alunan musik',
+    blowHint: 'Tutup mata sejenak, panjatkan doamu, lalu tiup lilinnya:',
+    blowButton: 'Tiup Lilin',
+    blowMicButton: 'Tiup via Mikrofon',
+    relightButton: 'Nyalakan Lilin Lagi',
+    wishGrantedText:
+      'Make a wish, Nica Sayangku — semoga setiap doa baikmu di 02 Desember 2026 dikabulkan satu per satu.',
     headlinePrefix: 'Happy Birthday,',
     headlineScript: 'Nica Sayangku',
     subheadline:
@@ -28,12 +34,12 @@ export const SITE_CONFIG = {
   },
 
   audio: {
-    // Letakkan file lokal di public/audio/lagu.mp3 atau isi externalUrl jika memakai link online
-    localSrc: './audio/lagu.mp3',
+    // File audio di public/audio/ atau isi externalUrl jika memakai link online
+    localSrc: './audio/Perunggu - Berhasil.mp3',
     externalUrl: '',
-    songTitle: 'Always With You',
-    artistLabel: 'Melodi untuk Nica',
-    // Jika file lagu.mp3 belum tersedia, aplikasi otomatis memainkan alunan musik-box lembut (Web Audio)
+    songTitle: 'Berhasil',
+    artistLabel: 'Perunggu',
+    // Jika file audio belum tersedia, aplikasi otomatis memainkan alunan musik-box lembut (Web Audio)
     enableMusicBoxFallback: true,
   },
 
@@ -52,6 +58,7 @@ export const SITE_CONFIG = {
         quote:
           'Di tengah riuhnya hari, caramu tersenyum selalu berhasil membuat segalanya terasa lebih ringan dan hangat.',
         aspectClass: 'aspect-[3/4]',
+        focalPoint: '50% 35%',
       },
       {
         id: '2',
@@ -61,6 +68,7 @@ export const SITE_CONFIG = {
         quote:
           'Kamu tidak perlu berusaha menjadi siapa-siapa—cukup menjadi Nica, dan itu sudah lebih dari cukup untuk membuatku jatuh hati berkali-kali.',
         aspectClass: 'aspect-[3/4]',
+        focalPoint: '50% 28%',
       },
       {
         id: '3',
@@ -70,6 +78,7 @@ export const SITE_CONFIG = {
         quote:
           'Aku suka bagaimana kamu tetap bisa tertawa lepas dan membawa energi baik ke mana pun langkahmu pergi.',
         aspectClass: 'aspect-[3/4]',
+        focalPoint: '50% 22%',
       },
       {
         id: '4',
@@ -79,6 +88,7 @@ export const SITE_CONFIG = {
         quote:
           'Terima kasih sudah selalu menjadi pribadi yang manis, penuh perhatian, dan begitu berharga di hidupku.',
         aspectClass: 'aspect-[4/3]',
+        focalPoint: '50% 25%',
       },
     ],
   },
@@ -100,6 +110,7 @@ export const SITE_CONFIG = {
         caption:
           'Hal-hal kecil seperti menatap kamera berdua sambil tertawa pelan selalu jadi pengingat betapa beruntungnya aku memilikimu.',
         aspectClass: 'aspect-square',
+        focalPoint: '50% 28%',
       },
       {
         id: '6',
@@ -109,6 +120,7 @@ export const SITE_CONFIG = {
         caption:
           'Selama tanganmu masih ada di genggamanku, aku ingin selalu menemani setiap langkah dan proses yang kamu jalani.',
         aspectClass: 'aspect-[3/4]',
+        focalPoint: '50% 42%',
       },
     ],
   },

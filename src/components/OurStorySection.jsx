@@ -50,8 +50,9 @@ export default function OurStorySection() {
                     <SmartPhoto
                       fileBase={photo.fileBase}
                       alt={photo.title}
+                      focalPoint={photo.focalPoint}
                       className={`${photo.aspectClass} max-h-[460px] w-full`}
-                      imgClassName="object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                      imgClassName="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   </div>
 

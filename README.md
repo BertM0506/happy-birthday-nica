@@ -15,13 +15,13 @@ Letakkan atau ganti ke-6 foto di dalam folder `public/images/` dengan nama:
 - `public/images/5.jpeg` (atau `.jpg` / `.png`) — **Bagian 2: Kita & Cerita Kita (Kebersamaan 1)**
 - `public/images/6.jpeg` (atau `.jpg` / `.png`) — **Bagian 2: Kita & Cerita Kita (Kebersamaan 2)**
 
-> **Catatan:** Aplikasi otomatis mendeteksi ekstensi `.jpeg`, `.jpg`, `.png`, maupun `.webp`. Anda juga bisa mengatur ekstensi utama di [`src/data/content.js`](src/data/content.js) pada properti `photoExtension`.
+> **Catatan:** Foto sudah dioptimasi dalam format `.webp` untuk kecepatan akses di HP, sementara file `.jpeg` asli tetap tersimpan sebagai cadangan. Aplikasi otomatis mendeteksi `.webp`, `.jpeg`, `.jpg`, maupun `.png`, dan Anda dapat mengatur fokus wajah (`focalPoint`) per foto di [`src/data/content.js`](src/data/content.js).
 
 ### 2. Mengganti Lagu Latar (`public/audio/`)
-1. Siapkan file audio favorit Anda dan beri nama **`lagu.mp3`**.
-2. Simpan ke dalam folder `public/audio/lagu.mp3`.
-3. Jika ingin memakai tautan audio online, buka [`src/data/content.js`](src/data/content.js) dan isi properti `audio.externalUrl`.
-4. Jika `lagu.mp3` belum ditambahkan, pemutar musik otomatis memainkan alunan *music-box* lembut sebagai fallback agar kejutan tetap terasa hangat.
+1. Saat ini lagu latar menggunakan `public/audio/Perunggu - Berhasil.mp3`.
+2. Jika ingin mengganti dengan lagu lain, letakkan file audio di `public/audio/` lalu perbarui nama file serta judulnya di [`src/data/content.js`](src/data/content.js) pada bagian `audio`.
+3. Jika ingin memakai tautan audio online, isi properti `audio.externalUrl` di [`src/data/content.js`](src/data/content.js).
+4. Jika file audio tidak ditemukan, pemutar musik otomatis memainkan alunan *music-box* lembut sebagai fallback.
 
 ### 3. Mengedit Teks Ucapan, Judul Lagu, & Pesan Semangat
 Seluruh teks ucapan, surat cinta, judul lagu, dan daftar pesan pada *Jar of Wishes* terpusat di satu file:

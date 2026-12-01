@@ -11,7 +11,8 @@ export default function FloatingMusicPlayer({ autoStartSignal }) {
   const { localSrc, externalUrl, songTitle, artistLabel, enableMusicBoxFallback } =
     SITE_CONFIG.audio;
 
-  const audioSource = externalUrl?.trim() ? externalUrl.trim() : localSrc;
+  const rawSource = externalUrl?.trim() ? externalUrl.trim() : localSrc;
+  const audioSource = encodeURI(rawSource);
   const audioRef = useRef(null);
   const musicBoxTimerRef = useRef(null);
   const audioCtxRef = useRef(null);

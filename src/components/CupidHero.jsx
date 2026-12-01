@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ArrowDown, Sparkles } from 'lucide-react';
+import { ArrowDown, Flame, Mic, MicOff, Sparkles, Wind } from 'lucide-react';
 import { SITE_CONFIG } from '../data/content';
 
 const BALLOON_SPECS = [
@@ -22,13 +22,21 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
   const balloonsLayerRef = useRef(null);
   const cakeRevealRef = useRef(null);
   const cakeRef = useRef(null);
+  const flamesGroupRef = useRef(null);
+  const candleAuraRef = useRef(null);
+  const smokeGroupRef = useRef(null);
   const typographyRef = useRef(null);
   const hintRef = useRef(null);
 
   // aiming -> firing -> impacting -> revealed
   const [phase, setPhase] = useState(isRevealed ? 'revealed' : 'aiming');
   const [pullAmount, setPullAmount] = useState(0);
+  const [candlesLit, setCandlesLit] = useState(true);
+  const [micActive, setMicActive] = useState(false);
+  const [micNotice, setMicNotice] = useState('');
+
   const dragStateRef = useRef({ active: false, startY: 0, maxPull: 0 });
+  const micCleanupRef = useRef(null);
 
   const particles = useMemo(() => {
     return Array.from({ length: 34 }, (_, idx) => {
@@ -50,6 +58,13 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
         isPetal: idx % 2 === 1,
       };
     });
+  }, []);
+
+  // Cleanup microphone listener on unmount
+  useEffect(() => {
+    return () => {
+      micCleanupRef.current?.();
+    };
   }, []);
 
   // Sync bowstring & arrow position while dragging
@@ -142,13 +157,146 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
     }
   }, [phase]);
 
+  // Blow out virtual candles with smoke wisps
+  const blowOutCandles = () => {
+    if (!candlesLit) return;
+    micCleanupRef.current?.();
+    setMicActive(false);
+    setMicNotice('');
+    setCandlesLit(false);
+
+    if (flamesGroupRef.current) {
+      gsap.to(flamesGroupRef.current, {
+        opacity: 0,
+        scaleY: 0.1,
+        transformOrigin: '50% 100%',
+        duration: 0.4,
+        ease: 'power2.out',
+      });
+    }
+
+    if (candleAuraRef.current) {
+      gsap.to(candleAuraRef.current, {
+        opacity: 0.1,
+        duration: 0.6,
+        ease: 'power2.out',
+      });
+    }
+
+    if (smokeGroupRef.current) {
+      const wisps = smokeGroupRef.current.querySelectorAll('.smoke-wisp');
+      wisps.forEach((wisp, idx) => {
+        gsap.fromTo(
+          wisp,
+          { y: 0, opacity: 0, scale: 0.8 },
+          {
+            y: -26,
+            opacity: 0.72,
+            scale: 1.15,
+            duration: 0.85,
+            delay: idx * 0.08,
+            ease: 'power1.out',
+            onComplete: () => {
+              gsap.to(wisp, {
+                y: -44,
+                opacity: 0,
+                duration: 1.25,
+                ease: 'sine.inOut',
+              });
+            },
+          }
+        );
+      });
+    }
+  };
+
+  const relightCandles = () => {
+    setCandlesLit(true);
+    if (flamesGroupRef.current) {
+      gsap.to(flamesGroupRef.current, {
+        opacity: 1,
+        scaleY: 1,
+        duration: 0.45,
+        ease: 'back.out(1.7)',
+      });
+    }
+    if (candleAuraRef.current) {
+      gsap.to(candleAuraRef.current, {
+        opacity: 1,
+        duration: 0.5,
+      });
+    }
+  };
+
+  const toggleMicBlow = async () => {
+    if (micActive) {
+      micCleanupRef.current?.();
+      setMicActive(false);
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setMicNotice('Browser belum mendukung mikrofon—klik tombol Tiup Lilin.');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      let rafId = null;
+      let active = true;
+      let sustainFrames = 0;
+
+      const cleanup = () => {
+        active = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        stream.getTracks().forEach((t) => t.stop());
+        ctx.close().catch(() => {});
+      };
+      micCleanupRef.current = cleanup;
+      setMicActive(true);
+      setMicNotice('Tiup pelan ke arah mikrofon HP/laptop...');
+
+      const monitor = () => {
+        if (!active) return;
+        analyser.getByteFrequencyData(data);
+        // Low-mid breath energy detection
+        let sum = 0;
+        for (let i = 0; i < 24; i += 1) sum += data[i];
+        const avg = sum / 24;
+
+        if (avg > 58) {
+          sustainFrames += 1;
+          if (sustainFrames >= 5) {
+            blowOutCandles();
+            return;
+          }
+        } else {
+          sustainFrames = Math.max(0, sustainFrames - 1);
+        }
+        rafId = requestAnimationFrame(monitor);
+      };
+
+      monitor();
+    } catch {
+      setMicActive(false);
+      setMicNotice('Izin mikrofon ditolak—klik tombol Tiup Lilin saja ya.');
+    }
+  };
+
   const runImpactSequence = () => {
     setPhase('impacting');
     onSurpriseTriggered?.();
 
     const tl = gsap.timeline();
 
-    // Expanding champagne-gold shockwave ring around heart
     if (rippleRef.current) {
       tl.fromTo(
         rippleRef.current,
@@ -158,7 +306,6 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
       );
     }
 
-    // Heart target expands & shatters
     if (heartTargetRef.current) {
       tl.to(
         heartTargetRef.current,
@@ -167,7 +314,6 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
       );
     }
 
-    // Bow & Arrow gracefully recede
     if (bowGroupRef.current) {
       tl.to(
         bowGroupRef.current,
@@ -182,7 +328,6 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
       tl.to(hintRef.current, { opacity: 0, y: 10, duration: 0.28 }, 0);
     }
 
-    // Heart & petal particle burst (persistent layer, won't unmount!)
     if (particlesLayerRef.current) {
       const nodes = particlesLayerRef.current.querySelectorAll('.cupid-particle');
       nodes.forEach((node, i) => {
@@ -213,7 +358,6 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
       });
     }
 
-    // Fade out bow SVG stage and switch cleanly to Cake + Typography reveal
     if (bowStageRef.current) {
       tl.to(
         bowStageRef.current,
@@ -433,7 +577,7 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
       </div>
 
       {/* Interactive Stage: Bow & Heart -> Cake & Typography */}
-      <div className="relative z-20 w-full max-w-[460px] flex flex-col items-center">
+      <div className="relative z-20 w-full max-w-[520px] flex flex-col items-center">
         {phase !== 'revealed' ? (
           <div ref={bowStageRef} className="relative w-full flex flex-col items-center">
             <svg
@@ -596,11 +740,12 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
             </div>
           </div>
         ) : (
-          <div ref={cakeRevealRef} className="relative w-full flex flex-col items-center pt-2 pb-4">
-            <div ref={cakeRef} className="relative z-20 mb-2">
+          <div ref={cakeRevealRef} className="relative w-full flex flex-col items-center pt-1 pb-4">
+            {/* 3-Tier Minimalist Cake + Interactive Candle Blow-out */}
+            <div ref={cakeRef} className="relative z-20 flex flex-col items-center mb-3">
               <svg
                 viewBox="0 0 280 245"
-                className="w-52 sm:w-64 h-auto drop-shadow-[0_18px_36px_rgba(44,22,29,0.12)]"
+                className="w-48 sm:w-60 h-auto drop-shadow-[0_18px_36px_rgba(44,22,29,0.12)]"
                 aria-label="Kue Ulang Tahun 3 Tingkat"
               >
                 <defs>
@@ -616,9 +761,32 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
                   </linearGradient>
                 </defs>
 
-                <ellipse cx="140" cy="46" rx="76" ry="38" fill="url(#candleAura)" />
+                <ellipse
+                  ref={candleAuraRef}
+                  cx="140"
+                  cy="46"
+                  rx="76"
+                  ry="38"
+                  fill="url(#candleAura)"
+                />
 
-                {[116, 140, 164].map((cx, idx) => (
+                {/* Smoke wisps (shown when candles blown out) */}
+                <g ref={smokeGroupRef}>
+                  {[116, 140, 164].map((cx) => (
+                    <path
+                      key={`smoke-${cx}`}
+                      className="smoke-wisp opacity-0"
+                      d={`M${cx} 43 Q${cx - 5} 34 ${cx + 2} 25 Q${cx + 6} 18 ${cx - 2} 10`}
+                      fill="none"
+                      stroke="#9F8E92"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  ))}
+                </g>
+
+                {/* Candle bodies */}
+                {[116, 140, 164].map((cx) => (
                   <g key={cx}>
                     <rect
                       x={cx - 2.5}
@@ -631,7 +799,17 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
                       strokeWidth="0.9"
                     />
                     <line x1={cx} y1="44" x2={cx} y2="48" stroke="#2A2124" strokeWidth="1.2" />
-                    <g className="animate-flame" style={{ animationDelay: `${idx * 0.28}s` }}>
+                  </g>
+                ))}
+
+                {/* Candle flames group */}
+                <g ref={flamesGroupRef}>
+                  {[116, 140, 164].map((cx, idx) => (
+                    <g
+                      key={`flame-${cx}`}
+                      className="animate-flame"
+                      style={{ animationDelay: `${idx * 0.28}s` }}
+                    >
                       <path
                         d={`M${cx} 28 C${cx + 5} 35, ${cx + 4.5} 43, ${cx} 44 C${cx - 4.5} 43, ${cx - 5} 35, ${cx} 28 Z`}
                         fill="#F6B856"
@@ -641,8 +819,8 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
                         fill="#FFF6D6"
                       />
                     </g>
-                  </g>
-                ))}
+                  ))}
+                </g>
 
                 <rect
                   x="96"
@@ -696,20 +874,78 @@ export default function CupidHero({ isRevealed, onSurpriseTriggered, onContinue 
                 <path d="M126 220 L154 220 L162 234 L118 234 Z" fill="url(#cakeStand)" />
                 <rect x="98" y="233" width="84" height="5" rx="2.5" fill="#B88B4E" />
               </svg>
+
+              {/* Interactive Candle Blow Controls */}
+              <div className="mt-1 flex flex-col items-center">
+                {candlesLit ? (
+                  <>
+                    <p className="text-[11px] sm:text-xs text-taupe tracking-wide mb-2 text-center">
+                      {SITE_CONFIG.hero.blowHint}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={blowOutCandles}
+                        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-editorial text-[11px] tracking-[0.18em] uppercase text-velvet font-medium hover:border-champagne hover:shadow-gold transition-all"
+                      >
+                        <Wind className="w-3.5 h-3.5 text-champagne" />
+                        <span>{SITE_CONFIG.hero.blowButton}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleMicBlow}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-[11px] tracking-[0.15em] uppercase transition-all ${
+                          micActive
+                            ? 'bg-rose-blush/80 border-rose-quartz text-velvet animate-pulse'
+                            : 'glass-editorial text-taupe hover:text-velvet'
+                        }`}
+                      >
+                        {micActive ? (
+                          <Mic className="w-3.5 h-3.5 text-velvet" />
+                        ) : (
+                          <MicOff className="w-3.5 h-3.5 text-champagne" />
+                        )}
+                        <span>
+                          {micActive ? 'Mendengarkan...' : SITE_CONFIG.hero.blowMicButton}
+                        </span>
+                      </button>
+                    </div>
+                    {micNotice && (
+                      <p className="mt-1.5 text-[11px] text-taupe/90 italic text-center">
+                        {micNotice}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-center px-3 py-2 rounded-sm glass-editorial max-w-md">
+                    <p className="font-serif italic text-sm sm:text-base text-velvet">
+                      &ldquo;{SITE_CONFIG.hero.wishGrantedText}&rdquo;
+                    </p>
+                    <button
+                      type="button"
+                      onClick={relightCandles}
+                      className="mt-1.5 inline-flex items-center gap-1 text-[10px] tracking-[0.22em] uppercase text-champagne hover:text-velvet transition-colors"
+                    >
+                      <Flame className="w-3 h-3" />
+                      <span>{SITE_CONFIG.hero.relightButton}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div ref={typographyRef} className="text-center max-w-xl mx-auto px-2">
+            <div ref={typographyRef} className="text-center max-w-xl mx-auto px-2 mt-1">
               <p className="reveal-stagger font-serif italic text-xl sm:text-2xl text-taupe tracking-wide">
                 {SITE_CONFIG.hero.headlinePrefix}
               </p>
               <h1 className="reveal-stagger font-script text-5xl sm:text-7xl text-velvet mt-1 leading-tight drop-shadow-sm">
                 {SITE_CONFIG.hero.headlineScript}
               </h1>
-              <div className="reveal-stagger w-20 h-px bg-gradient-to-r from-transparent via-champagne to-transparent mx-auto my-4" />
+              <div className="reveal-stagger w-20 h-px bg-gradient-to-r from-transparent via-champagne to-transparent mx-auto my-3.5" />
               <p className="reveal-stagger text-sm sm:text-base text-taupe leading-relaxed max-w-md mx-auto">
                 {SITE_CONFIG.hero.subheadline}
               </p>
-              <div className="reveal-stagger mt-7">
+              <div className="reveal-stagger mt-6">
                 <button
                   type="button"
                   onClick={onContinue}

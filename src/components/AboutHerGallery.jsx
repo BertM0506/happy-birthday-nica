@@ -65,8 +65,9 @@ export default function AboutHerGallery() {
                     <SmartPhoto
                       fileBase={photo.fileBase}
                       alt={photo.title}
+                      focalPoint={photo.focalPoint}
                       className={`${photo.aspectClass} w-full`}
-                      imgClassName="object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                      imgClassName="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
 
                     {/* Subtle Glass Overlay Quote on Hover */}
